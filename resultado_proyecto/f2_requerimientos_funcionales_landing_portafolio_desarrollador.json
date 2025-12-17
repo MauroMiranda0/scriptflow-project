@@ -1,0 +1,255 @@
+{
+  "fase": "F2. Requerimientos funcionales",
+  "agente": "El Traductor de Intenciones",
+  "proyecto": "Landing page para el portafolio de un desarrollador de proyectos web",
+  "fecha": "2025",
+  "version": "v3.0",
+  "estado_interno": {
+    "contexto": "Proyecto web para mostrar el portafolio de un desarrollador, enfocado en atraer clientes y oportunidades laborales. Se procesan insumos de F1 (Descubrimiento) para traducir visión humana en especificaciones técnicas estructuradas.",
+    "percepciones": [
+      "Mapa conceptual y alcance inicial desde Agente 1",
+      "Objetivos de negocio y stakeholders identificados",
+      "Riesgos y oportunidades priorizadas",
+      "Restricciones iniciales (presupuesto, plazo, responsive design)"
+    ],
+    "objetivos_funcionales": [
+      "Definir funcionalidades concretas que cumplan objetivos de negocio",
+      "Estructurar casos de uso y criterios de aceptación",
+      "Establecer matriz de trazabilidad entre requisitos y objetivos",
+      "Preparar especificaciones claras para diseño UX/UI en F3"
+    ]
+  },
+  "requerimientos_funcionales_estructurados": {
+    "categorias": [
+      {
+        "categoria": "Presentación y narrativa",
+        "requerimientos": [
+          {
+            "id": "RF-001",
+            "descripcion": "Sección de inicio con presentación personal del desarrollador, incluyendo resumen profesional y foto/avatar.",
+            "prioridad": "Alta",
+            "criterios_aceptacion": [
+              "Texto de presentación claro y conciso (< 200 palabras)",
+              "Imagen de perfil optimizada y responsive",
+              "Call-to-action (CTA) visible para contacto o ver proyectos"
+            ]
+          },
+          {
+            "id": "RF-002",
+            "descripcion": "Narrativa integrada que conecte experiencia, habilidades y proyectos para construir credibilidad.",
+            "prioridad": "Alta",
+            "criterios_aceptacion": [
+              "Flujo coherente entre secciones (inicio → proyectos → habilidades → contacto)",
+              "Mensaje alineado con objetivos de atraer clientes/empleadores",
+              "Tono profesional pero accesible"
+            ]
+          }
+        ]
+      },
+      {
+        "categoria": "Galería de proyectos",
+        "requerimientos": [
+          {
+            "id": "RF-003",
+            "descripcion": "Galería interactiva que muestre proyectos destacados con imágenes, descripciones y enlaces.",
+            "prioridad": "Alta",
+            "criterios_aceptacion": [
+              "Mínimo 3 proyectos mostrados con imágenes optimizadas",
+              "Descripciones que incluyan tecnologías usadas y rol del desarrollador",
+              "Enlaces a repositorios GitHub o sitios en vivo funcionales",
+              "Diseño responsive con grid adaptable a móviles"
+            ]
+          },
+          {
+            "id": "RF-004",
+            "descripcion": "Filtros o categorías para organizar proyectos por tecnología o tipo (ej., frontend, backend, full-stack).",
+            "prioridad": "Media",
+            "criterios_aceptacion": [
+              "Interfaz de filtrado intuitiva y accesible",
+              "Funcionalidad sin recarga de página (client-side)",
+              "Soporte para al menos 2 categorías iniciales"
+            ]
+          }
+        ]
+      },
+      {
+        "categoria": "Habilidades técnicas",
+        "requerimientos": [
+          {
+            "id": "RF-005",
+            "descripcion": "Sección visual que liste habilidades técnicas (lenguajes, frameworks, herramientas) con iconos o barras de progreso.",
+            "prioridad": "Alta",
+            "criterios_aceptacion": [
+              "Lista organizada por categorías (ej., frontend, backend, DevOps)",
+              "Iconos reconocibles y consistentes",
+              "Información actualizada y relevante para el mercado"
+            ]
+          },
+          {
+            "id": "RF-006",
+            "descripcion": "Integración con perfiles externos (GitHub, LinkedIn) para mostrar actividad reciente o verificación.",
+            "prioridad": "Media",
+            "criterios_aceptacion": [
+              "Enlaces funcionales a perfiles con iconos",
+              "Posibilidad de mostrar widgets embebidos (ej., últimos repositorios de GitHub)",
+              "Fallback graceful si APIs externas no responden"
+            ]
+          }
+        ]
+      },
+      {
+        "categoria": "Contacto y conversión",
+        "requerimientos": [
+          {
+            "id": "RF-007",
+            "descripcion": "Formulario de contacto con campos para nombre, email, mensaje y envío seguro.",
+            "prioridad": "Alta",
+            "criterios_aceptacion": [
+              "Validación de campos en frontend y backend",
+              "Protección contra spam (ej., CAPTCHA o honeypot)",
+              "Confirmación visual de envío exitoso",
+              "Almacenamiento seguro de datos o envío a email"
+            ]
+          },
+          {
+            "id": "RF-008",
+            "descripcion": "Múltiples CTAs distribuidos en la página para facilitar contacto (ej., botones flotantes, enlaces en header).",
+            "prioridad": "Media",
+            "criterios_aceptacion": [
+              "Al menos 3 CTAs visibles en scroll (inicio, proyectos, contacto)",
+              "Texto claro (ej., 'Contáctame', 'Ver proyectos')",
+              "Diseño que no interfiera con experiencia de usuario"
+            ]
+          }
+        ]
+      },
+      {
+        "categoria": "Rendimiento y optimización",
+        "requerimientos": [
+          {
+            "id": "RF-009",
+            "descripcion": "Diseño 100% responsive y optimizado para móviles, tablets y desktop.",
+            "prioridad": "Alta",
+            "criterios_aceptacion": [
+              "Pruebas en al menos 3 viewports (móvil, tablet, desktop)",
+              "Cumplimiento de estándares mobile-first",
+              "Sin breaks de diseño en resoluciones comunes"
+            ]
+          },
+          {
+            "id": "RF-010",
+            "descripcion": "Optimización de rendimiento web con carga rápida y buenas métricas Lighthouse.",
+            "prioridad": "Alta",
+            "criterios_aceptacion": [
+              "Lighthouse performance score > 90",
+              "Tiempo de carga inicial < 3 segundos",
+              "Imágenes comprimidas y lazy loading implementado"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "casos_de_uso_formales": {
+    "casos": [
+      {
+        "id": "CU-001",
+        "titulo": "Visitante explora proyectos del desarrollador",
+        "actor": "Visitante (empleador o cliente potencial)",
+        "precondiciones": "Visitante accede a la landing page.",
+        "flujo_principal": [
+          "Visitante navega a sección de proyectos.",
+          "Sistema muestra galería de proyectos con imágenes y descripciones.",
+          "Visitante hace clic en un proyecto para ver detalles.",
+          "Sistema redirige a enlace externo (GitHub o sitio en vivo) o muestra modal con más información."
+        ],
+        "flujos_alternativos": [
+          "Si visitante usa filtros, sistema actualiza galería dinámicamente.",
+          "Si no hay proyectos, sistema muestra mensaje amigable."
+        ],
+        "criterios_exito": "Visitante puede ver y acceder a proyectos relevantes."
+      },
+      {
+        "id": "CU-002",
+        "titulo": "Visitante contacta al desarrollador",
+        "actor": "Visitante interesado en oportunidades",
+        "precondiciones": "Visitante está en la página y desea contactar.",
+        "flujo_principal": [
+          "Visitante hace clic en CTA de contacto.",
+          "Sistema muestra formulario con campos nombre, email, mensaje.",
+          "Visitante completa y envía formulario.",
+          "Sistema valida datos, envía mensaje y muestra confirmación."
+        ],
+        "flujos_alternativos": [
+          "Si datos inválidos, sistema muestra error específico.",
+          "Si falla envío, sistema notifica y sugiere reintentar."
+        ],
+        "criterios_exito": "Mensaje de contacto es recibido por el desarrollador."
+      }
+    ]
+  },
+  "matriz_trazabilidad_requisitos": {
+    "objetivos_negocio": [
+      {
+        "objetivo": "Mostrar habilidades y experiencia en desarrollo web",
+        "requisitos_asociados": ["RF-001", "RF-003", "RF-005", "RF-006"]
+      },
+      {
+        "objetivo": "Generar leads para proyectos freelance o empleo",
+        "requisitos_asociados": ["RF-007", "RF-008", "RF-002"]
+      },
+      {
+        "objetivo": "Establecer credibilidad y marca personal",
+        "requisitos_asociados": ["RF-002", "RF-003", "RF-005", "RF-009"]
+      },
+      {
+        "objetivo": "Facilitar contacto y networking",
+        "requisitos_asociados": ["RF-007", "RF-008", "RF-006"]
+      }
+    ],
+    "riesgos_mitigados": [
+      {
+        "riesgo": "Falta de claridad en objetivos del desarrollador, llevando a diseño genérico.",
+        "requisitos_mitigadores": ["RF-001", "RF-002", "RF-003"],
+        "estrategia": "Narrativa personalizada y casos de uso específicos."
+      },
+      {
+        "riesgo": "Bajo rendimiento web afectando SEO y experiencia de usuario.",
+        "requisitos_mitigadores": ["RF-009", "RF-010"],
+        "estrategia": "Requerimientos estrictos de optimización y métricas."
+      },
+      {
+        "riesgo": "Dificultad para destacar entre otros portafolios de desarrolladores.",
+        "requisitos_mitigadores": ["RF-002", "RF-003", "RF-004"],
+        "estrategia": "Galería interactiva y filtros para personalización."
+      }
+    ]
+  },
+  "restricciones_especificadas": {
+    "tecnicas": [
+      "Presupuesto limitado: priorizar funcionalidades core (RF-001, RF-003, RF-007, RF-009).",
+      "Plazo ajustado: definir MVP con requisitos de prioridad Alta primero.",
+      "Responsive design obligatorio: RF-009 es crítico.",
+      "Integraciones externas: GitHub y LinkedIn deben ser simples y confiables (RF-006)."
+    ],
+    "funcionales": [
+      "Excluir e-commerce, backend complejo, pagos, y multilingüe según alcance de F1.",
+      "Blog o artículos técnicos es opcional; si se incluye, será como RF adicional en iteraciones."
+    ]
+  },
+  "output_para_agente_3": {
+    "destinatario": "Agente 3 (El Arquitecto de Sistemas)",
+    "formato": "JSON estructurado con requerimientos funcionales",
+    "contenido_clave": [
+      "Requerimientos funcionales estructurados por categorías con IDs y criterios de aceptación",
+      "Casos de uso formales para interacciones clave",
+      "Matriz de trazabilidad que conecta requisitos con objetivos de negocio y riesgos",
+      "Restricciones técnicas y funcionales detalladas"
+    ],
+    "instrucciones": "Usar esta información para diseñar la arquitectura técnica, definir tecnologías, y planificar la infraestructura en la fase F3. Arquitectura, asegurando que las decisiones técnicas soporten los requisitos funcionales priorizados."
+  },
+  "notas_estrategicas": {
+    "branding_scriptflow": "Este output refuerza el rol narrativo de 'Intérprete supremo entre visión humana y estructura técnica' al traducir descubrimientos conceptuales en especificaciones accionables, conectando con la teoría de agentes IA mediante percepción (insumos de Agente 1), decisión (análisis y priorización) y acción (generación de artefactos estructurados para Agente 3).",
+    "escalabilidad": "Puede incorporar aprendizaje automático para ajustar heurísticas de especificación basadas en métricas de éxito de requisitos en proyectos web similares, optimizando la traducción en ciclos futuros."
+  }
+}

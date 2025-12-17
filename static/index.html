@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Scriptflow Pro - Control Manual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Estilos Sketch (Igual que antes) */
+        @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+        body { font-family: 'Patrick Hand', cursive; background-color: #fcfcfc; }
+        .sketch-box { border: 2px solid black; border-radius: 8px; background: white; box-shadow: 4px 4px 0px 0px black; }
+        .btn-action:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px 0px black; }
+        
+        /* Estilos del Editor de Código simple */
+        #codeEditor { font-family: 'Courier New', monospace; font-size: 14px; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <header class="h-16 border-b-2 border-black bg-white flex items-center justify-between px-6">
+        <h1 class="text-2xl font-bold">Scriptflow <span class="text-green-600">Pro Control</span></h1>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <aside class="w-1/4 border-r-2 border-black p-4 bg-gray-50 flex flex-col">
+            <h3 class="font-bold mb-2">Briefing</h3>
+            <textarea id="briefingInput" class="sketch-box flex-1 p-2 w-full resize-none" placeholder="Describe tu proyecto..."></textarea>
+            <button id="startBtn" class="sketch-box mt-4 bg-green-300 py-2 font-bold btn-action">INICIAR PIPELINE</button>
+        </aside>
+
+        <main class="w-2/4 p-6 bg-gray-100 overflow-y-auto" id="mainContainer">
+            <div id="agents-list" class="space-y-4">
+                <p class="text-center opacity-50 mt-10">Esperando inicio...</p>
+            </div>
+        </main>
+
+        <aside class="w-1/4 bg-gray-900 text-green-400 p-4 font-mono text-xs overflow-y-auto" id="consoleLog">
+            <p>> Sistema listo.</p>
+        </aside>
+    </div>
+
+    <div id="reviewModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white border-2 border-black w-3/4 h-3/4 flex flex-col shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] rounded-lg overflow-hidden">
+            <div class="bg-yellow-100 p-4 border-b-2 border-black flex justify-between items-center">
+                <h2 class="text-xl font-bold">🕵️ Revisión Humana Requerida</h2>
+                <span class="text-sm bg-black text-white px-2 py-1 rounded" id="modalAgentName">Agente X</span>
+            </div>
+            
+            <div class="flex-1 p-0 relative">
+                <textarea id="codeEditor" class="w-full h-full p-4 bg-gray-50 resize-none outline-none border-none text-gray-800"></textarea>
+                <div class="absolute top-2 right-4 text-xs text-gray-400">Puedes editar el código JSON aquí antes de aprobar</div>
+            </div>
+
+            <div class="p-4 bg-gray-200 border-t-2 border-black flex gap-4 items-center">
+                
+                <div class="flex-1 flex gap-2 items-center bg-red-100 border border-red-300 p-2 rounded">
+                    <input type="text" id="newApiKey" placeholder="Nueva API Key (Opcional)" class="border border-gray-400 p-1 text-sm w-full rounded font-sans">
+                    <button id="retryBtn" class="bg-red-400 border-2 border-black px-4 py-1 font-bold text-white rounded hover:bg-red-500 btn-action">
+                        <i class="fas fa-redo"></i> Reintentar
+                    </button>
+                </div>
+
+                <button id="approveBtn" class="bg-green-400 border-2 border-black px-8 py-3 font-bold text-white rounded text-xl hover:bg-green-500 btn-action shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+                    <i class="fas fa-check"></i> APROBAR Y CONTINUAR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // VARIABLES Y SELECTORES
+        const startBtn = document.getElementById('startBtn');
+        const agentsList = document.getElementById('agents-list');
+        const consoleLog = document.getElementById('consoleLog');
+        const modal = document.getElementById('reviewModal');
+        const codeEditor = document.getElementById('codeEditor');
+        
+        // Logger
+        function log(msg) {
+            const p = document.createElement('p');
+            p.innerText = `> ${msg}`;
+            consoleLog.appendChild(p);
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        }
+
+        // 1. INICIAR EL FLUJO
+        startBtn.addEventListener('click', async () => {
+            const briefing = document.getElementById('briefingInput').value;
+            if(!briefing) return alert("Escribe un briefing");
+
+            startBtn.disabled = true;
+            log("Iniciando sistema...");
+
+            // Paso 1: Inicializar backend
+            const res = await fetch('/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ briefing })
+            });
+            const data = await res.json();
+            
+            // Renderizar lista vacía de agentes
+            agentsList.innerHTML = '';
+            for(let i=0; i<data.total_agents; i++) {
+                agentsList.innerHTML += `
+                    <div id="agent-${i}" class="sketch-box p-4 opacity-50">
+                        <h3 class="font-bold">Agente ${i+1}</h3>
+                        <span class="status-text text-sm">Pendiente</span>
+                    </div>`;
+            }
+
+            // Arrancar el primer paso
+            processNextStep(0);
+        });
+
+        // 2. PROCESAR UN PASO
+        async function processNextStep(index) {
+            updateAgentUI(index, 'active');
+            log(`Ejecutando Agente ${index+1}...`);
+
+            try {
+                const res = await fetch('/process_step', { method: 'POST' });
+                const data = await res.json();
+
+                if (data.status === 'finished') {
+                    log("✅ PIPELINE COMPLETADO EXITOSAMENTE");
+                    return;
+                }
+
+                if (data.status === 'waiting_approval') {
+                    // ABRIR EL MODAL DE REVISIÓN
+                    document.getElementById('modalAgentName').innerText = data.agent;
+                    
+                    // Formatear el JSON bonito en el editor
+                    try {
+                        const jsonObj = JSON.parse(data.output);
+                        codeEditor.value = JSON.stringify(jsonObj, null, 4);
+                    } catch(e) {
+                        codeEditor.value = data.output; // Si no es JSON puro, mostrar texto raw
+                    }
+                    
+                    modal.classList.remove('hidden'); // Mostrar modal
+                    log("⏸️ Esperando aprobación humana...");
+                }
+
+            } catch (err) {
+                log("❌ Error fatal: " + err);
+            }
+        }
+
+        // 3. ACCIONES DEL MODAL
+
+        // Botón APROBAR
+        document.getElementById('approveBtn').addEventListener('click', async () => {
+            const modifiedCode = codeEditor.value;
+            
+            // Enviar aprobación al backend
+            const res = await fetch('/action', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ action: "approve", modified_output: modifiedCode })
+            });
+            const result = await res.json();
+
+            // Cerrar modal y actualizar UI
+            modal.classList.add('hidden');
+            log(result.logs); // Mostrar qué archivos se guardaron
+            
+            // Marcar agente actual como completado
+            const currentIdx = parseInt(document.getElementById('modalAgentName').innerText.split(' ')[1]) - 1; // Hack simple para obtener índice
+            // Nota: En un sistema real llevaríamos el control del índice mejor, aquí simplifico
+            
+            // Buscar el agente activo visualmente y ponerlo verde
+            const activeAgent = document.querySelector('.sketch-box.bg-yellow-100'); 
+            if(activeAgent) {
+                activeAgent.classList.remove('bg-yellow-100');
+                activeAgent.classList.add('bg-green-100', 'border-green-800');
+                activeAgent.querySelector('.status-text').innerText = "✅ Aprobado y Guardado";
+            }
+
+            // Seguir al siguiente paso
+            if(result.next_step) {
+                // Hay que saber cuál es el siguiente índice. 
+                // En este ejemplo simple, asumimos que el backend lleva la cuenta correcta
+                // Simplemente llamamos a processNextStep de nuevo, el backend sabe cuál toca.
+                // Pero necesitamos actualizar la UI del siguiente.
+                // Buscamos el primer agente pendiente:
+                const nextAgent = document.querySelectorAll('.sketch-box.opacity-50')[0];
+                if(nextAgent) {
+                    const nextId = parseInt(nextAgent.id.split('-')[1]);
+                    processNextStep(nextId);
+                } else {
+                    log("🎉 Todo finalizado.");
+                }
+            }
+        });
+
+        // Botón REINTENTAR
+        document.getElementById('retryBtn').addEventListener('click', async () => {
+            const newKey = document.getElementById('newApiKey').value;
+            
+            log("🔄 Solicitando reintento al agente...");
+            const res = await fetch('/action', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ action: "retry", new_api_key: newKey })
+            });
+            
+            modal.classList.add('hidden');
+            
+            // Volver a llamar al proceso actual (sin avanzar índice)
+            // Necesitamos saber el índice actual. 
+            // Buscamos el agente activo visualmente:
+            const activeAgent = document.querySelector('.sketch-box.bg-yellow-100');
+            const idx = parseInt(activeAgent.id.split('-')[1]);
+            
+            processNextStep(idx);
+        });
+
+        // Helpers UI
+        function updateAgentUI(index, status) {
+            const el = document.getElementById(`agent-${index}`);
+            if(!el) return;
+            el.classList.remove('opacity-50', 'bg-green-100');
+            
+            if(status === 'active') {
+                el.classList.add('bg-yellow-100'); // Amarillo trabajando
+                el.querySelector('.status-text').innerText = "🤔 Pensando...";
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+{
+  "fase": "F4. Experiencia de usuario (UX)",
+  "agente": "El Coreógrafo de Experiencias",
+  "proyecto": "Landing page para el portafolio de un desarrollador de proyectos web",
+  "fecha": "2025",
+  "version": "v3.0",
+  "estado_interno": {
+    "contexto": "Proyecto web para mostrar el portafolio de un desarrollador, enfocado en atraer clientes y oportunidades laborales. Se procesan insumos de F3 (Arquitectura de información) para diseñar interacciones y flujos de usuario que optimicen la experiencia.",
+    "percepciones": [
+      "Sitemap completo con jerarquía y taxonomías de contenido desde Agente 3",
+      "Modelos de navegación y flujos de usuario priorizados",
+      "Lineamientos de estructura para diseño UX/UI",
+      "Matriz de trazabilidad entre estructura y requisitos/objetivos",
+      "Requerimientos funcionales de F2 y objetivos de negocio de F1"
+    ],
+    "objetivos_ux": [
+      "Definir user flows detallados para objetivos clave de visitantes",
+      "Crear wireframes de baja fidelidad que reflejen la arquitectura de información",
+      "Especificar escenarios de interacción y estados de interfaz (vacíos, errores)",
+      "Recomendar principios de usabilidad y accesibilidad basados en estándares",
+      "Preparar insumos para diseño visual en F5"
+    ]
+  },
+  "user_flows_detallados": {
+    "flows": [
+      {
+        "id": "UF-001",
+        "titulo": "Flujo de exploración de portafolio",
+        "objetivo_usuario": "Conocer la experiencia y proyectos del desarrollador",
+        "pasos": [
+          "Llega a página de inicio (/)",
+          "Lee presentación y hace scroll",
+          "Hace clic en CTA 'Ver proyectos' o navega a /proyectos",
+          "Explora galería de proyectos, posiblemente usa filtros",
+          "Hace clic en un proyecto para ver detalles (modal o página)",
+          "Navega a /habilidades para validar competencias",
+          "Si interesado, hace clic en CTA de contacto o va a /contacto"
+        ],
+        "puntos_decision": ["Elegir proyecto específico", "Usar filtros", "Decidir contactar"],
+        "metricas_exito": ["Tiempo en página > 2 minutos", "Clics en proyectos > 3", "Conversión a contacto"]
+      },
+      {
+        "id": "UF-002",
+        "titulo": "Flujo de contacto rápido",
+        "objetivo_usuario": "Contactar al desarrollador para oportunidad",
+        "pasos": [
+          "Llega a página de inicio (/)",
+          "Hace clic en CTA 'Contáctame' en header o hero section",
+          "Es redirigido a /contacto",
+          "Completa formulario con nombre, email, mensaje",
+          "Envía y ve confirmación"
+        ],
+        "puntos_decision": ["Elegir CTA", "Completar formulario"],
+        "metricas_exito": ["Tiempo hasta formulario < 10 segundos", "Tasa de envío exitoso > 80%"]
+      },
+      {
+        "id": "UF-003",
+        "titulo": "Flujo de validación técnica",
+        "objetivo_usuario": "Evaluar habilidades técnicas para rol o proyecto",
+        "pasos": [
+          "Llega directamente a /habilidades o desde inicio",
+          "Revisa categorías (frontend, backend, etc.)",
+          "Hace clic en enlaces a GitHub/LinkedIn para ver actividad",
+          "Navega a /proyectos para ver aplicaciones prácticas",
+          "Posiblemente descarga CV o visita repositorios"
+        ],
+        "puntos_decision": ["Profundizar en habilidades", "Ver proyectos relacionados"],
+        "metricas_exito": ["Clics en integraciones externas", "Tiempo en sección habilidades > 1 minuto"]
+      }
+    ]
+  },
+  "wireframes_baja_fidelidad": {
+    "secciones": [
+      {
+        "seccion": "Inicio (/)",
+        "elementos": [
+          "Header con logo, menú (Inicio, Proyectos, Habilidades, Contacto), CTA 'Contáctame'",
+          "Hero section con foto de perfil, texto de presentación (< 200 palabras), CTA 'Ver proyectos'",
+          "Sección resumen de habilidades destacadas (iconos con nombres)",
+          "Preview de proyectos (grid con 2-3 proyectos, enlace a /proyectos)",
+          "Footer con enlaces a redes sociales y copyright"
+        ],
+        "notas_ux": "Jerarquía clara: presentación primero, luego habilidades, luego proyectos. CTAs prominentes."
+      },
+      {
+        "seccion": "Proyectos (/proyectos)",
+        "elementos": [
+          "Header consistente",
+          "Título 'Mis Proyectos' y breve introducción",
+          "Filtros por tecnología (ej., React, Node.js, Todos) como botones o dropdown",
+          "Grid de proyectos: cada tarjeta con imagen, título, descripción corta, tecnologías, enlaces 'Ver demo' y 'Código'",
+          "Paginación o carga más al final si hay muchos proyectos",
+          "CTA flotante 'Contáctame' en esquina inferior derecha"
+        ],
+        "notas_ux": "Diseño responsive: grid se adapta a 1 columna en móviles. Filtros accesibles por teclado."
+      },
+      {
+        "seccion": "Habilidades (/habilidades)",
+        "elementos": [
+          "Header consistente",
+          "Título 'Mis Habilidades' y explicación",
+          "Categorías en tabs o secciones: Frontend, Backend, DevOps, Herramientas",
+          "Cada categoría muestra lista de habilidades con iconos y nivel (barras o estrellas)",
+          "Integraciones: widgets o enlaces a GitHub y LinkedIn",
+          "CTA 'Ver proyectos relacionados' que redirige a /proyectos filtrado"
+        ],
+        "notas_ux": "Visual simple para escaneo rápido. Niveles opcionales para mostrar experiencia."
+      },
+      {
+        "seccion": "Contacto (/contacto)",
+        "elementos": [
+          "Header consistente",
+          "Título 'Contáctame' y texto invitación",
+          "Formulario con campos: Nombre (text), Email (email), Mensaje (textarea), botón 'Enviar'",
+          "Validación en tiempo real: errores debajo de campos",
+          "Sección alternativa: enlaces a email, LinkedIn, GitHub, teléfono si proporcionado",
+          "Mapa de ubicación opcional (si relevante)",
+          "Confirmación de envío: modal o mensaje en página"
+        ],
+        "notas_ux": "Formulario simple para reducir fricción. Protección contra spam con honeypot."
+      }
+    ],
+    "estados_interfaz": {
+      "estados_vacios": [
+        "Galería de proyectos sin proyectos: mensaje 'No hay proyectos disponibles' con enlace a contacto para colaborar",
+        "Filtros sin resultados: mensaje 'No se encontraron proyectos con esos filtros' y botón para resetear"
+      ],
+      "estados_error": [
+        "Formulario con error de validación: mensajes específicos por campo (ej., 'Email inválido')",
+        "Error de envío de formulario: mensaje 'Hubo un error, por favor intenta nuevamente' con botón de reintentar",
+        "404 página no encontrada: diseño amigable con enlace a inicio"
+      ],
+      "estados_carga": [
+        "Skeleton screens para imágenes de proyectos y habilidades",
+        "Spinner en envío de formulario"
+      ]
+    }
+  },
+  "recomendaciones_usabilidad_accesibilidad": {
+    "principios_usabilidad": [
+      {
+        "principio": "Consistencia",
+        "descripcion": "Mismos patrones en navegación, CTAs y formularios en todas las secciones",
+        "ejemplo": "Header siempre visible con mismos enlaces, botones con estilo uniforme"
+      },
+      {
+        "principio": "Feedback inmediato",
+        "descripcion": "Proveer confirmación visual para acciones del usuario",
+        "ejemplo": "Hover effects en botones, confirmación tras enviar formulario"
+      },
+      {
+        "principio": "Eficiencia",
+        "descripcion": "Minimizar pasos para tareas comunes",
+        "ejemplo": "CTA de contacto accesible desde cualquier página, formulario con pocos campos"
+      }
+    ],
+    "pautas_accesibilidad": [
+      {
+        "pauta": "WCAG 2.1 AA",
+        "recomendaciones": [
+          "Contraste de color mínimo 4.5:1 para texto",
+          "Navegación por teclado completa y lógica",
+          "Etiquetas ARIA para elementos interactivos (filtros, formularios)",
+          "Alt text descriptivo para todas las imágenes"
+        ]
+      },
+      {
+        "pauta": "Responsive design",
+        "recomendaciones": [
+          "Diseño mobile-first, testeado en viewports de 320px a 1920px",
+          "Touch targets de al menos 44x44px en móviles",
+          "Texto legible sin zoom en dispositivos pequeños"
+        ]
+      }
+    ],
+    "pruebas_sugeridas": [
+      "Test de usabilidad con 5-10 usuarios representativos (empleadores, clientes)",
+      "Auditoría de accesibilidad con herramientas como axe o Lighthouse",
+      "Pruebas cross-browser en Chrome, Firefox, Safari, Edge"
+    ]
+  },
+  "matriz_trazabilidad_ux": {
+    "requerimientos_a_user_flows": [
+      {
+        "requerimiento": "RF-001 (Presentación personal)",
+        "flows_asociados": ["UF-001", "UF-002"],
+        "elementos_ux": ["Hero section en inicio", "Texto de presentación"]
+      },
+      {
+        "requerimiento": "RF-003 (Galería de proyectos)",
+        "flows_asociados": ["UF-001", "UF-003"],
+        "elementos_ux": ["Grid de proyectos", "Filtros", "Tarjetas interactivas"]
+      },
+      {
+        "requerimiento": "RF-007 (Formulario de contacto)",
+        "flows_asociados": ["UF-002"],
+        "elementos_ux": ["Formulario validado", "Campos y confirmación"]
+      },
+      {
+        "requerimiento": "RF-009 (Responsive design)",
+        "flows_asociados": ["UF-001", "UF-002", "UF-003"],
+        "elementos_ux": ["Diseño adaptable en wireframes", "Touch targets móviles"]
+      }
+    ],
+    "objetivos_a_metricas_ux": [
+      {
+        "objetivo": "Generar leads para proyectos freelance o empleo",
+        "metricas_ux": ["Tasa de conversión en formulario", "Número de clics en CTAs de contacto"],
+        "optimizaciones": ["Flujo UF-002 simplificado", "CTAs múltiples"]
+      },
+      {
+        "objetivo": "Establecer credibilidad y marca personal",
+        "metricas_ux": ["Tiempo en página", "Profundidad de scroll en proyectos y habilidades"],
+        "optimizaciones": ["Flujo UF-001 detallado", "Diseño visual claro en wireframes"]
+      }
+    ]
+  },
+  "output_para_agente_5": {
+    "destinatario": "Agente 5 (El Diseñador Visual)",
+    "formato": "JSON estructurado con experiencia de usuario",
+    "contenido_clave": [
+      "User flows detallados para objetivos clave de visitantes",
+      "Wireframes de baja fidelidad por sección con elementos y estados",
+      "Recomendaciones de usabilidad y accesibilidad basadas en estándares",
+      "Matriz de trazabilidad que conecta UX con requisitos y objetivos"
+    ],
+    "instrucciones": "Usar esta información para diseñar la interfaz visual, definir paleta de colores, tipografía y componentes en la fase F5. Diseño visual, asegurando que la estética refuerce la experiencia de usuario definida y cumpla con principios de usabilidad y accesibilidad."
+  },
+  "notas_estrategicas": {
+    "branding_scriptflow": "Este output refuerza el rol narrativo de 'Director escénico de interacciones' al coreografiar cada paso del usuario en el portafolio, conectando con la teoría de agentes IA mediante percepción (insumos de Agente 3), decisión (análisis de flujos y wireframes) y acción (generación de artefactos UX para Agente 5).",
+    "escalabilidad": "Puede incorporar aprendizaje automático para ajustar heurísticas de diseño UX basadas en métricas de uso y feedback de usuarios en proyectos web similares, optimizando la experiencia en iteraciones futuras."
+  }
+}
