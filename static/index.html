@@ -2,321 +2,308 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Scriptflow Pro v3</title>
+    <title>Scriptflow Ultimate</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ace.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/theme-dracula.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/mode-markdown.min.js"></script>
-
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap');
-
-        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f3f4f6; }
         .sketch-box { border: 2px solid black; border-radius: 8px; background: white; box-shadow: 4px 4px 0px 0px black; }
-        
-        /* Animaciones */
-        @keyframes pulse-ring {
-            0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(168, 85, 247, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); }
-        }
-        .thinking { animation: pulse-ring 2s infinite; }
+        .disabled-btn { opacity: 0.5; cursor: not-allowed; box-shadow: none; transform: translate(2px, 2px); }
     </style>
 </head>
 <body class="h-screen flex flex-col overflow-hidden">
 
-    <header class="h-14 border-b-2 border-black bg-white flex items-center justify-between px-6 z-10 shadow-sm">
-        <h1 class="text-xl font-bold flex items-center gap-2">
-            <i class="fas fa-layer-group text-purple-600"></i> Scriptflow <span class="text-xs bg-black text-white px-2 py-0.5 rounded">ULTIMATE</span>
-        </h1>
-        <div id="statusIndicator" class="text-xs font-mono text-gray-400">ESPERANDO INICIO</div>
+    <header class="h-14 border-b-2 border-black bg-white flex items-center justify-between px-6 z-10">
+        <h1 class="font-bold flex items-center gap-2"><i class="fas fa-cubes text-purple-600"></i> Scriptflow</h1>
+        
+        <div id="flowControls" class="hidden flex gap-3">
+            <button id="pauseBtn" class="border-2 border-black px-3 py-1 text-xs font-bold bg-yellow-300 hover:bg-yellow-400 rounded shadow-[2px_2px_0px_0px_black] active:shadow-none">
+                <i class="fas fa-pause"></i> PAUSAR
+            </button>
+            <button id="restartBtn" class="border-2 border-black px-3 py-1 text-xs font-bold bg-red-300 hover:bg-red-400 rounded shadow-[2px_2px_0px_0px_black] active:shadow-none">
+                <i class="fas fa-sync"></i> REINICIAR PIPELINE
+            </button>
+        </div>
     </header>
 
     <div class="flex flex-1 overflow-hidden">
         <aside class="w-1/4 border-r-2 border-black p-4 bg-gray-50 flex flex-col">
-            <label class="font-bold text-sm mb-2">Briefing del Proyecto</label>
-            <textarea id="briefingInput" class="sketch-box flex-1 p-3 w-full resize-none font-mono text-sm focus:outline-none focus:border-purple-500 transition-colors" placeholder="Describe el sistema que quieres construir..."></textarea>
-            <button id="startBtn" class="sketch-box mt-4 bg-purple-600 text-white py-3 font-bold hover:bg-purple-700 transition-all shadow-[4px_4px_0px_0px_black] active:translate-y-1 active:shadow-none flex justify-center items-center gap-2">
-                <i class="fas fa-play"></i> INICIAR FLUJO
+            <label class="font-bold text-sm mb-2">Notas Crudas / Ideas</label>
+            <textarea id="briefingInput" class="sketch-box flex-1 p-3 w-full resize-none text-sm focus:outline-none" placeholder="Escribe aquí las ideas desordenadas..."></textarea>
+            
+            <button id="startBtn" class="sketch-box mt-4 bg-purple-600 text-white py-3 font-bold hover:bg-purple-700 transition-all shadow-[4px_4px_0px_0px_black] active:translate-y-1 active:shadow-none">
+                INICIAR FLUJO
             </button>
         </aside>
 
-        <main class="w-2/4 p-6 bg-white overflow-y-auto relative" id="mainContainer">
-            <div id="agents-list" class="space-y-4 pb-20">
-                <div class="text-center mt-20 text-gray-400">
-                    <i class="fas fa-robot text-4xl mb-4"></i>
-                    <p>Los agentes aparecerán aquí</p>
-                </div>
+        <main class="w-2/4 p-6 bg-white overflow-y-auto" id="mainContainer">
+            <div id="agents-list" class="space-y-3 pb-20">
+                <p class="text-center text-gray-400 mt-10">Los agentes aparecerán aquí...</p>
             </div>
         </main>
 
         <aside class="w-1/4 bg-[#0d1117] text-gray-300 p-4 font-mono text-xs overflow-y-auto border-l-2 border-black" id="consoleLog">
-            <div class="text-green-500 mb-2">root@scriptflow:~$ ready</div>
+            <div class="text-green-500 mb-2">system@ready:~$ _</div>
         </aside>
     </div>
 
-    <div id="reviewModal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 backdrop-blur-sm transition-opacity duration-200">
-        <div class="bg-white border-2 border-black w-11/12 h-[90%] flex flex-col shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] rounded-lg overflow-hidden">
-            
-            <div class="bg-[#1f2937] text-white p-3 border-b-2 border-black flex justify-between items-center select-none">
-                <div class="flex items-center gap-3">
-                    <span class="bg-purple-500 p-1 rounded"><i class="fas fa-code"></i></span>
-                    <div>
-                        <h2 class="text-sm font-bold tracking-wide">REVISIÓN DE CÓDIGO</h2>
-                        <span id="modalAgentName" class="text-xs text-gray-400 font-mono">Agente</span>
-                    </div>
+    <div id="reviewModal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white border-2 border-black w-11/12 h-[90%] flex flex-col shadow-[8px_8px_0px_0px_black] rounded-lg overflow-hidden">
+            <div class="bg-[#1f2937] text-white p-3 border-b-2 border-black flex justify-between items-center">
+                <div>
+                    <span class="font-bold text-sm text-yellow-400" id="modalModeLabel">VALIDACIÓN DE BRIEFING</span>
+                    <span id="modalAgentName" class="text-xs text-gray-400 ml-2 block">Paso 0: Estructuración</span>
                 </div>
-                <button id="closeModalBtn" class="text-gray-400 hover:text-white hover:bg-red-600 rounded-full w-8 h-8 flex items-center justify-center transition-all">
-                    <i class="fas fa-times text-lg"></i>
-                </button>
+                <button id="closeModalBtn" class="hover:text-red-500"><i class="fas fa-times"></i></button>
             </div>
-            
-            <div class="flex-1 relative">
-                <div id="aceEditor" class="absolute inset-0 text-base"></div>
-            </div>
-
-            <div class="p-4 bg-gray-100 border-t-2 border-black flex flex-col md:flex-row gap-4 items-center justify-between">
-                
-                <div class="flex items-center gap-2 w-full md:w-auto">
-                    <div class="relative">
-                        <i class="fas fa-key absolute left-3 top-2.5 text-gray-400 text-xs"></i>
-                        <input type="text" id="newApiKey" placeholder="API Key (Opcional)" class="pl-8 border-2 border-gray-300 p-2 text-xs w-48 rounded font-sans focus:border-red-400 outline-none">
-                    </div>
-                    <button id="retryBtn" class="text-red-600 font-bold text-xs hover:bg-red-50 px-3 py-2 rounded border border-transparent hover:border-red-200 transition-all">
-                        <i class="fas fa-redo"></i> REINTENTAR
-                    </button>
-                </div>
-
-                <button id="approveBtn" class="bg-green-500 border-2 border-black px-8 py-3 font-bold text-white rounded hover:bg-green-600 shadow-[4px_4px_0px_0px_black] hover:shadow-none hover:translate-y-1 transition-all flex items-center gap-2 w-full md:w-auto justify-center">
-                    <i class="fas fa-check-circle"></i> APROBAR Y GUARDAR
+            <div class="flex-1 relative"><div id="aceEditor" class="absolute inset-0"></div></div>
+            <div class="p-4 bg-gray-100 border-t-2 border-black flex justify-between">
+                <button id="retryBtn" class="text-red-600 font-bold text-xs"><i class="fas fa-redo"></i> REINTENTAR</button>
+                <button id="approveBtn" class="bg-green-500 border-2 border-black px-6 py-2 font-bold text-white rounded shadow-[4px_4px_0px_0px_black] hover:translate-y-1 hover:shadow-none transition-all">
+                    APROBAR Y CONTINUAR
                 </button>
             </div>
         </div>
     </div>
 
     <script>
-        // CONFIGURACIÓN ACE EDITOR
+        // CONFIG ACE
         var editor = ace.edit("aceEditor");
         editor.setTheme("ace/theme/dracula");
         editor.session.setMode("ace/mode/markdown");
-        editor.setOptions({ fontSize: "14px", fontFamily: "Fira Code, monospace", wrap: true, tabSize: 2 });
+        editor.setOptions({ fontSize: "14px", fontFamily: "Fira Code", wrap: true });
 
-        // LOGICA DE CONVERSIÓN (JSON <-> MD)
-        function jsonToMarkdown(jsonRaw) {
-            let files = [];
-            try {
-                // Limpieza agresiva de bloques ```json
-                let clean = jsonRaw.replace(/```json/g, '').replace(/```/g, '');
-                // Limpieza de texto antes del primer { o [
-                const firstBrace = clean.search(/[{[]/);
-                if(firstBrace !== -1) clean = clean.substring(firstBrace);
-                
-                const parsed = JSON.parse(clean);
-                files = Array.isArray(parsed) ? parsed : [parsed];
-            } catch (e) {
-                return `ERROR AL PARSEAR JSON:\n${jsonRaw}`; // Muestra raw para debug
-            }
+        // ESTADO
+        let currentIdx = 0;
+        let isPaused = false;
+        let isBriefingMode = false; // Flag para saber si estamos en paso 0 o paso N
 
-            let mdOutput = `# Reporte Generado\n\n`;
-            files.forEach(file => {
-                const ext = file.filename ? file.filename.split('.').pop() : 'txt';
-                mdOutput += `### 📄 ${file.filename || 'sin_nombre.txt'}\n`;
-                mdOutput += "```" + ext + "\n";
-                mdOutput += (file.content || '') + "\n";
-                mdOutput += "```\n\n---\n\n";
-            });
-            return mdOutput;
-        }
-
-        function markdownToJson(mdContent) {
-            const files = [];
-            const regex = /### 📄 (.*?)\s*```\w*\s*([\s\S]*?)\s*```/g;
-            let match;
-            while ((match = regex.exec(mdContent)) !== null) {
-                files.push({ filename: match[1].trim(), content: match[2].trim() });
-            }
-            return files;
-        }
-
-        // VARIABLES UI
+        // UI REFS
         const startBtn = document.getElementById('startBtn');
+        const flowControls = document.getElementById('flowControls');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const modal = document.getElementById('reviewModal');
         const agentsList = document.getElementById('agents-list');
         const consoleLog = document.getElementById('consoleLog');
-        const modal = document.getElementById('reviewModal');
-        const closeModalBtn = document.getElementById('closeModalBtn');
-        let currentIdx = 0;
 
         function log(msg, type="info") {
             const div = document.createElement('div');
-            div.className = "mb-1 border-b border-gray-800 pb-1 break-words";
-            if(type==="error") div.className += " text-red-400";
-            else if(type==="success") div.className += " text-green-400";
-            else div.className += " text-gray-300";
-
-            if(Array.isArray(msg)) div.innerHTML = "> " + msg.join("<br>> ");
-            else div.innerText = "> " + msg;
-            
+            div.className = `mb-1 border-b border-gray-800 pb-1 ${type==='error'?'text-red-400':type==='success'?'text-green-400':'text-gray-300'}`;
+            div.innerHTML = "> " + (Array.isArray(msg) ? msg.join("<br>> ") : msg);
             consoleLog.appendChild(div);
             consoleLog.scrollTop = consoleLog.scrollHeight;
         }
 
-        // --- HANDLERS ---
-
+        // --- 1. INICIO: GENERAR BORRADOR BRIEFING ---
         startBtn.addEventListener('click', async () => {
             const briefing = document.getElementById('briefingInput').value;
-            if(!briefing) return alert("Escribe un briefing.");
-            
+            if(!briefing) return alert("Escribe notas primero.");
+
+            // UI Changes
             startBtn.disabled = true;
-            log("Conectando con servidor...");
-
-            const res = await fetch('/start', {
-                method: 'POST', 
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ briefing })
-            });
-            const data = await res.json();
-
-            agentsList.innerHTML = '';
-            for(let i=0; i<data.total_agents; i++) {
-                agentsList.innerHTML += `
-                    <div id="agent-${i}" class="sketch-box p-3 mb-2 opacity-40 transition-all border-2 border-black bg-white flex justify-between items-center">
-                        <span class="font-bold text-sm">Agente ${i+1}</span>
-                        <span class="status-badge text-[10px] bg-gray-200 px-2 rounded font-mono">WAIT</span>
-                    </div>`;
-            }
+            startBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> GENERANDO ESTRUCTURA...';
+            startBtn.classList.add('disabled-btn');
             
-            currentIdx = 0;
-            processStep();
+            log("Analizando notas crudas con IA...");
+
+            try {
+                const res = await fetch('/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ briefing })
+                });
+                const data = await res.json();
+
+                // Renderizar Agentes (Vacíos)
+                agentsList.innerHTML = '';
+                for(let i=0; i<data.total_agents; i++) {
+                    agentsList.innerHTML += `
+                        <div id="agent-${i}" class="sketch-box p-3 mb-2 opacity-50 bg-white flex justify-between">
+                            <span class="font-bold text-sm">Agente ${i+1}</span>
+                            <span class="status-badge text-[10px] bg-gray-200 px-2 rounded">PENDIENTE</span>
+                        </div>`;
+                }
+
+                // ABRIR MODAL PARA VALIDAR BRIEFING (PASO 0)
+                isBriefingMode = true;
+                document.getElementById('modalModeLabel').innerText = "VALIDACIÓN DE BRIEFING (PASO 0)";
+                document.getElementById('modalAgentName').innerText = "Agente Refinador";
+                editor.setValue(data.draft_briefing, -1);
+                modal.classList.remove('hidden');
+
+                log("Borrador generado. Esperando aprobación del usuario...", "success");
+
+            } catch(e) {
+                log("Error: " + e, "error");
+                resetUI();
+            }
         });
 
+        // --- 2. APROBACIÓN (Dual: Briefing o Agente) ---
+        document.getElementById('approveBtn').addEventListener('click', async () => {
+            const content = editor.getValue();
+            const btn = document.getElementById('approveBtn');
+            btn.disabled = true;
+            btn.innerText = "Procesando...";
+
+            // CASO A: APROBAR BRIEFING (Inicio del flujo real)
+            if (isBriefingMode) {
+                const res = await fetch('/action', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ action: "confirm_briefing", markdown_content: content })
+                });
+                
+                modal.classList.add('hidden');
+                isBriefingMode = false; // Ya pasamos el paso 0
+                
+                // Activar UI de ejecución
+                startBtn.innerHTML = '<i class="fas fa-cog fa-spin"></i> EJECUTANDO...';
+                flowControls.classList.remove('hidden'); // Mostrar Pausa/Reset
+                
+                log("Briefing Maestro Aprobado. Iniciando Agente 1...", "success");
+                currentIdx = 0;
+                processStep(); // Arranca el bucle
+            } 
+            
+            // CASO B: APROBAR AGENTE NORMAL
+            else {
+                // Parsear JSON localmente para validar
+                let filesJson = [];
+                try {
+                    filesJson = markdownToJson(content);
+                    if(filesJson.length === 0) throw new Error("Sin archivos");
+                } catch(e) {
+                    alert("Error: No se detectan archivos en el markdown. Revisa la sintaxis.");
+                    btn.disabled = false; btn.innerText = "APROBAR";
+                    return;
+                }
+
+                const res = await fetch('/action', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ 
+                        action: "approve", 
+                        modified_json: JSON.stringify(filesJson), 
+                        markdown_content: content 
+                    })
+                });
+                const result = await res.json();
+                
+                modal.classList.add('hidden');
+                updateUI(currentIdx, 'done');
+                log(result.logs, "success");
+
+                if(result.next_step) {
+                    currentIdx++;
+                    if(!isPaused) processStep();
+                    else log("⏸️ Flujo pausado por usuario.");
+                } else {
+                    log("🎉 FIN DEL PROYECTO", "success");
+                    startBtn.innerHTML = "COMPLETADO";
+                }
+            }
+            
+            btn.disabled = false;
+            btn.innerHTML = "APROBAR Y CONTINUAR";
+        });
+
+        // --- 3. BUCLE DE PROCESO ---
         async function processStep() {
+            if(isPaused) return;
             updateUI(currentIdx, 'working');
-            document.getElementById('statusIndicator').innerText = `PROCESANDO AGENTE ${currentIdx+1}...`;
             
             try {
                 const res = await fetch('/process_step', { method: 'POST' });
                 const data = await res.json();
 
-                if(data.status === 'finished') {
-                    log("PROYECTO TERMINADO", "success");
-                    document.getElementById('statusIndicator').innerText = "COMPLETADO";
-                    alert("¡Flujo completado! Revisa la carpeta _logs y resultado_proyecto");
-                    return;
-                }
+                if(data.status === 'finished') return log("Todo finalizado.");
                 if(data.status === 'error') {
                     updateUI(currentIdx, 'error');
-                    log(data.msg, "error");
-                    return;
+                    return log(data.msg, "error");
                 }
 
-                if(data.status === 'waiting_approval') {
-                    document.getElementById('statusIndicator').innerText = "ESPERANDO REVISIÓN";
-                    document.getElementById('modalAgentName').innerText = data.agent;
-                    
-                    // Convertir y mostrar en Editor
-                    const mdView = jsonToMarkdown(data.output);
-                    editor.setValue(mdView, -1);
-                    
-                    modal.classList.remove('hidden');
-                }
-            } catch(e) {
-                log("Error de conexión con API", "error");
-            }
+                // Mostrar Modal de Revisión
+                document.getElementById('modalModeLabel').innerText = "REVISIÓN DE CÓDIGO";
+                document.getElementById('modalAgentName').innerText = data.agent;
+                
+                const mdView = jsonToMarkdown(data.output);
+                editor.setValue(mdView, -1);
+                modal.classList.remove('hidden');
+
+            } catch(e) { log("Error red", "error"); }
         }
 
-        // APROBAR Y GUARDAR
-        document.getElementById('approveBtn').addEventListener('click', async () => {
-            const mdContent = editor.getValue();
-            const filesJson = markdownToJson(mdContent);
-
-            if (filesJson.length === 0) {
-                return alert("⚠️ Error: No se detectaron archivos. Revisa el formato markdown.");
-            }
-
-            const btn = document.getElementById('approveBtn');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
-            btn.disabled = true;
-
-            // ENVIAMOS: JSON (para crear archivos) Y MD (para el log)
-            const res = await fetch('/action', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ 
-                    action: "approve", 
-                    modified_json: JSON.stringify(filesJson), // JSON stringify de la estructura
-                    markdown_content: mdContent // El texto crudo del editor
-                })
-            });
-            const result = await res.json();
-
-            if(result.success) {
-                modal.classList.add('hidden');
-                log(result.logs, "success");
-                updateUI(currentIdx, 'done');
-                if(result.next_step) {
-                    currentIdx++;
-                    processStep();
-                }
-            } else {
-                log(result.msg, "error");
-                alert(result.msg);
-            }
-            btn.innerHTML = originalText;
-            btn.disabled = false;
+        // --- CONTROLES EXTRA ---
+        pauseBtn.addEventListener('click', () => {
+            isPaused = !isPaused;
+            pauseBtn.innerHTML = isPaused ? '<i class="fas fa-play"></i> REANUDAR' : '<i class="fas fa-pause"></i> PAUSAR';
+            pauseBtn.classList.toggle('bg-yellow-300');
+            pauseBtn.classList.toggle('bg-green-300');
+            log(isPaused ? "⏸️ Pausando al finalizar este paso..." : "▶️ Reanudando...");
+            if(!isPaused && modal.classList.contains('hidden')) processStep();
         });
 
-        // REINTENTAR (Lógica corregida)
-        document.getElementById('retryBtn').addEventListener('click', async () => {
-            const newKey = document.getElementById('newApiKey').value;
-            
-            // 1. Cerrar Modal actual
+        restartBtn.addEventListener('click', () => {
+            if(confirm("¿Seguro? Se perderá el progreso no guardado.")) window.location.reload();
+        });
+
+        document.getElementById('closeModalBtn').addEventListener('click', () => {
             modal.classList.add('hidden');
-            
-            log(`🔄 Reiniciando Agente ${currentIdx+1}...`, "info");
-            
-            // 2. Avisar al backend del retry
-            await fetch('/action', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ action: "retry", new_api_key: newKey })
-            });
-            
-            // 3. Volver a llamar al proceso (mismo índice)
-            processStep();
+            isPaused = true; // Cerrar modal pausa automáticamente
+            pauseBtn.innerHTML = '<i class="fas fa-play"></i> REANUDAR';
+            log("Pausado (Modal cerrado).");
         });
 
-        // CERRAR MODAL (Solo cierra la vista, pausa el flujo)
-        closeModalBtn.addEventListener('click', () => {
-            modal.classList.add('hidden');
-            log("⏸️ Modal cerrado. Flujo pausado. (Recarga la página para reiniciar si deseas)", "info");
-            document.getElementById('statusIndicator').innerText = "PAUSADO POR USUARIO";
-        });
+        // UTILIDADES DE CONVERSIÓN (Igual que antes)
+        function jsonToMarkdown(jsonRaw) {
+            // (Misma lógica robusta anterior)
+            try {
+                let clean = jsonRaw.replace(/```json/g, '').replace(/```/g, '');
+                const first = clean.search(/[{[]/);
+                if(first !== -1) clean = clean.substring(first);
+                const parsed = JSON.parse(clean);
+                let md = "# Salida Generada\n\n";
+                (Array.isArray(parsed)?parsed:[parsed]).forEach(f => {
+                    md += `### 📄 ${f.filename}\n\`\`\`${f.filename.split('.').pop()}\n${f.content}\n\`\`\`\n\n`;
+                });
+                return md;
+            } catch(e) { return jsonRaw; } // Fallback raw
+        }
+
+        function markdownToJson(md) {
+            const files = [];
+            const regex = /### 📄 (.*?)\s*```\w*\s*([\s\S]*?)\s*```/g;
+            let m;
+            while((m = regex.exec(md)) !== null) files.push({filename: m[1].trim(), content: m[2].trim()});
+            return files;
+        }
 
         function updateUI(idx, status) {
             const el = document.getElementById(`agent-${idx}`);
             if(!el) return;
-            
-            el.className = "sketch-box p-3 mb-2 transition-all border-2 border-black bg-white flex justify-between items-center";
-            const badge = el.querySelector('.status-badge');
-
-            if(status === 'working') {
-                el.classList.add('scale-105', 'shadow-[0_0_15px_rgba(168,85,247,0.5)]', 'border-purple-500', 'z-10');
+            el.className = "sketch-box p-3 mb-2 transition-all border-2 border-black bg-white flex justify-between";
+            const badge = el.querySelector('span:last-child');
+            if(status==='working') {
+                el.classList.add('scale-105', 'shadow-lg', 'border-purple-500');
                 badge.innerText = "THINKING";
-                badge.className = "status-badge text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded animate-pulse font-bold";
+                badge.className = "text-[10px] bg-purple-200 text-purple-800 px-2 rounded animate-pulse font-bold";
                 el.scrollIntoView({behavior:"smooth", block:"center"});
-            } else if (status === 'done') {
-                el.classList.add('opacity-50', 'bg-green-50');
+            } else if(status==='done') {
+                el.classList.add('opacity-60');
                 badge.innerText = "DONE";
-                badge.className = "status-badge text-[10px] bg-green-200 text-green-800 px-2 py-0.5 rounded";
-            } else if (status === 'error') {
-                el.classList.add('bg-red-50');
-                badge.innerText = "FAIL";
-                badge.className = "status-badge text-[10px] bg-red-200 text-red-800 px-2 py-0.5 rounded font-bold";
+                badge.className = "text-[10px] bg-green-200 text-green-800 px-2 rounded";
             }
+        }
+        
+        function resetUI() {
+            startBtn.disabled = false;
+            startBtn.innerHTML = "INICIAR FLUJO";
+            startBtn.classList.remove('disabled-btn');
         }
     </script>
 </body>

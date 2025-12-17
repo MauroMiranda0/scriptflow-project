@@ -10,110 +10,116 @@ from pydantic import BaseModel
 from openai import OpenAI
 from dotenv import load_dotenv
 
-# --- CONFIGURACIÓN ---
 load_dotenv()
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 OUTPUT_DIR = "./resultado_proyecto"
 AGENTS_DIR = "./agents"
-LOGS_DIR = "./_logs" # Nueva carpeta para guardar los .json y .md de evidencia
+LOGS_DIR = "./_logs"
 
-# Asegurar directorios
-os.makedirs(OUTPUT_DIR, exist_ok=True)
-os.makedirs(AGENTS_DIR, exist_ok=True)
-os.makedirs(LOGS_DIR, exist_ok=True)
+for d in [OUTPUT_DIR, AGENTS_DIR, LOGS_DIR]:
+    os.makedirs(d, exist_ok=True)
 
-# ESTADO GLOBAL
+# PROMPT MAESTRO
+BRIEFING_PROMPT = """
+Actúa como un Consultor Senior de Proyectos.
+Tu objetivo: Transformar notas crudas en un BRIEFING DE PROYECTO ESTRUCTURADO (Markdown).
+Estructura obligatoria:
+# Briefing de Propuesta de Proyecto
+## 1. Cliente y Objetivo
+## 2. Visión Visual
+## 3. Requerimientos Funcionales
+## 4. Stack Tecnológico Sugerido
+## 5. Riesgos y Supuestos
+(Rellena todo profesionalmente basado en las notas)
+FIN.
+"""
+
 pipeline_state = {
     "current_agent_index": 0,
     "agents": [],
     "context": "",
     "status": "idle",
-    "current_output": None, 
     "api_key": os.getenv("DEEPSEEK_API_KEY")
 }
 
 class ActionRequest(BaseModel):
-    action: str  # "approve", "retry"
-    modified_json: str = None # El JSON reconstruido para crear archivos
-    markdown_content: str = None # El texto del editor para guardar el .md
+    action: str # "approve", "retry", "confirm_briefing"
+    modified_json: str = None
+    markdown_content: str = None # Usado para el briefing y logs
     new_api_key: str = None
 
 # --- FUNCIONES ---
-
 def load_agents():
     files = glob.glob(os.path.join(AGENTS_DIR, "*.md"))
-    def get_file_number(filepath):
-        match = re.search(r'(\d+)', os.path.basename(filepath))
-        return int(match.group(1)) if match else 9999
-    files.sort(key=get_file_number)
-
+    def get_num(f):
+        m = re.search(r'(\d+)', os.path.basename(f))
+        return int(m.group(1)) if m else 999
+    files.sort(key=get_num)
     loaded = []
-    for idx, fpath in enumerate(files):
-        with open(fpath, "r", encoding="utf-8") as f:
-            clean_name = os.path.basename(fpath).replace(".md", "").replace("_", " ").title()
-            loaded.append({"id": idx, "name": clean_name, "content": f.read()})
+    for idx, f in enumerate(files):
+        with open(f, "r", encoding="utf-8") as file:
+            name = os.path.basename(f).replace(".md", "").replace("_", " ").title()
+            loaded.append({"id": idx, "name": name, "content": file.read()})
     return loaded
 
-def save_generated_files(json_data, md_content, agent_index, agent_name):
-    """
-    Guarda 3 cosas:
-    1. Los archivos reales del proyecto (src/index.js...)
-    2. El log .JSON del agente
-    3. El log .MD del agente
-    """
-    logs_msgs = []
-    
-    # 1. GUARDAR ARCHIVOS DEL PROYECTO
-    files_list = json_data if isinstance(json_data, list) else [json_data]
-    for item in files_list:
-        filename = item.get("filename")
-        content = item.get("content")
-        
-        if filename and content:
-            full_path = os.path.join(OUTPUT_DIR, filename)
-            os.makedirs(os.path.dirname(full_path), exist_ok=True)
-            with open(full_path, "w", encoding="utf-8") as f:
-                f.write(content)
-            logs_msgs.append(f"✅ Proyecto: {filename}")
+def generate_briefing(notes):
+    client = OpenAI(api_key=pipeline_state["api_key"], base_url="https://api.deepseek.com")
+    resp = client.chat.completions.create(
+        model="deepseek-chat",
+        messages=[{"role": "system", "content": BRIEFING_PROMPT}, {"role": "user", "content": notes}],
+        temperature=0.3
+    )
+    return resp.choices[0].message.content
 
-    # 2. GUARDAR EVIDENCIA (.JSON y .MD)
-    safe_name = f"{agent_index + 1:02d}_{agent_name.replace(' ', '_')}"
+def save_files(json_data, md_content, idx, name):
+    logs = []
+    # Archivos Proyecto
+    files = json_data if isinstance(json_data, list) else [json_data]
+    for item in files:
+        if item.get("filename") and item.get("content"):
+            path = os.path.join(OUTPUT_DIR, item["filename"])
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f: f.write(item["content"])
+            logs.append(f"✅ {item['filename']}")
     
-    # Guardar JSON
-    json_path = os.path.join(LOGS_DIR, f"{safe_name}.json")
-    with open(json_path, "w", encoding="utf-8") as f:
+    # Logs
+    safe_name = f"{idx+1:02d}_{name.replace(' ', '_')}"
+    with open(os.path.join(LOGS_DIR, f"{safe_name}.json"), "w", encoding="utf-8") as f:
         json.dump(json_data, f, indent=2)
-    logs_msgs.append(f"📋 Log JSON: _logs/{safe_name}.json")
-
-    # Guardar MD (Exactamente lo que viste en el editor)
-    md_path = os.path.join(LOGS_DIR, f"{safe_name}.md")
-    with open(md_path, "w", encoding="utf-8") as f:
-        f.write(md_content if md_content else "No content")
-    logs_msgs.append(f"📝 Log MD: _logs/{safe_name}.md")
-            
-    return logs_msgs
+    with open(os.path.join(LOGS_DIR, f"{safe_name}.md"), "w", encoding="utf-8") as f:
+        f.write(md_content or "")
+    
+    return logs
 
 # --- ENDPOINTS ---
-
 @app.get("/")
-async def index():
-    return HTMLResponse(content=open("static/index.html", "r", encoding="utf-8").read())
+async def index(): 
+    # Agregamos encoding="utf-8" para que Windows entienda los emojis
+    with open("static/index.html", "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read())
 
 @app.post("/start")
 async def start_pipeline(request: Request):
+    """Genera el borrador del briefing, pero NO inicia agentes aún."""
     body = await request.json()
+    raw_briefing = body.get("briefing", "")
     
-    # Limpiar logs anteriores si se reinicia
-    if os.path.exists(LOGS_DIR):
-        shutil.rmtree(LOGS_DIR)
+    if os.path.exists(LOGS_DIR): shutil.rmtree(LOGS_DIR)
     os.makedirs(LOGS_DIR, exist_ok=True)
 
+    # Generar borrador
+    draft_briefing = generate_briefing(raw_briefing)
+    
+    # Cargar lista de agentes (para mostrar en UI)
     pipeline_state["agents"] = load_agents()
-    pipeline_state["current_agent_index"] = 0
-    pipeline_state["context"] = body.get("briefing", "")
-    return {"msg": "Iniciado", "total_agents": len(pipeline_state["agents"])}
+    
+    return {
+        "msg": "Borrador generado", 
+        "draft_briefing": draft_briefing,
+        "total_agents": len(pipeline_state["agents"])
+    }
 
 @app.post("/process_step")
 async def process_step():
@@ -123,60 +129,51 @@ async def process_step():
     if idx >= len(agents): return {"status": "finished"}
 
     agent = agents[idx]
-    
-    system_prompt = f"""
-    {agent['content']}
-    
-    INSTRUCCIONES TÉCNICAS (STRICT JSON):
-    1. Genera UNICAMENTE un objeto JSON o una lista de objetos.
-    2. Formato: {{ "filename": "ruta/archivo.ext", "content": "..." }}
-    3. NO incluyas markdown, ni saludos. SOLO JSON PURO.
-    """
+    sys_prompt = f"{agent['content']}\n\nOUTPUT: JSON STRICT {{'filename':..., 'content':...}}"
     
     try:
         client = OpenAI(api_key=pipeline_state["api_key"], base_url="https://api.deepseek.com")
-        response = client.chat.completions.create(
+        resp = client.chat.completions.create(
             model="deepseek-coder",
             messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"CONTEXTO PROYECTO:\n{pipeline_state['context']}"}
+                {"role": "system", "content": sys_prompt},
+                {"role": "user", "content": f"BRIEFING:\n{pipeline_state['context']}"}
             ],
-            temperature=0.1, stream=False
+            temperature=0.1
         )
-        raw = response.choices[0].message.content
-        pipeline_state["current_output"] = raw
-        
-        return {"status": "waiting_approval", "agent": agent["name"], "output": raw}
+        return {"status": "waiting_approval", "agent": agent["name"], "output": resp.choices[0].message.content}
     except Exception as e:
         return {"status": "error", "msg": str(e)}
 
 @app.post("/action")
 async def human_action(req: ActionRequest):
-    idx = pipeline_state["current_agent_index"]
-    agent_name = pipeline_state["agents"][idx]["name"]
-
-    if req.action == "approve":
-        # Usamos el JSON modificado que viene del frontend
-        try:
-            parsed_data = json.loads(req.modified_json)
-        except:
-            return {"success": False, "msg": "JSON inválido en el servidor."}
+    # CASO ESPECIAL: Confirmar Briefing (Paso 0)
+    if req.action == "confirm_briefing":
+        pipeline_state["context"] = req.markdown_content # Guardamos el briefing editado como contexto maestro
+        pipeline_state["current_agent_index"] = 0
+        
+        # Guardar log
+        with open(os.path.join(LOGS_DIR, "00_Briefing_Master.md"), "w", encoding="utf-8") as f:
+            f.write(req.markdown_content)
             
-        # Guardamos TODO (Archivos, JSON log, MD log)
-        logs = save_generated_files(parsed_data, req.markdown_content, idx, agent_name)
+        return {"success": True, "msg": "Briefing Aprobado. Iniciando Agente 1."}
+
+    # CASO NORMAL: Aprobar Agente
+    elif req.action == "approve":
+        idx = pipeline_state["current_agent_index"]
+        try:
+            data = json.loads(req.modified_json)
+        except: return {"success": False, "msg": "JSON inválido"}
         
-        # Añadir al contexto para el siguiente agente
-        pipeline_state["context"] += f"\n\n--- RESULTADO AGENTE {idx+1} ({agent_name}) ---\n{req.modified_json}"
+        logs = save_files(data, req.markdown_content, idx, pipeline_state["agents"][idx]["name"])
+        pipeline_state["context"] += f"\n\n--- OUTPUT {idx+1} ---\n{req.markdown_content}"
         pipeline_state["current_agent_index"] += 1
-        
         return {"success": True, "logs": logs, "next_step": True}
 
     elif req.action == "retry":
         if req.new_api_key: pipeline_state["api_key"] = req.new_api_key
-        # No avanzamos índice, el frontend volverá a llamar process_step
-        return {"success": True, "next_step": False}
+        return {"success": True}
 
 if __name__ == "__main__":
     import uvicorn
-    print("🚀 Scriptflow Pro v3.0 - Logs habilitados")
     uvicorn.run(app, host="0.0.0.0", port=8000)
