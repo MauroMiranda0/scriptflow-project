@@ -2,6 +2,7 @@ import os
 import json
 import glob
 import re
+import shutil
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -16,7 +17,12 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 OUTPUT_DIR = "./resultado_proyecto"
 AGENTS_DIR = "./agents"
+LOGS_DIR = "./_logs" # Nueva carpeta para guardar los .json y .md de evidencia
+
+# Asegurar directorios
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+os.makedirs(AGENTS_DIR, exist_ok=True)
+os.makedirs(LOGS_DIR, exist_ok=True)
 
 # ESTADO GLOBAL
 pipeline_state = {
@@ -29,14 +35,14 @@ pipeline_state = {
 }
 
 class ActionRequest(BaseModel):
-    action: str
-    modified_output: str = None
+    action: str  # "approve", "retry"
+    modified_json: str = None # El JSON reconstruido para crear archivos
+    markdown_content: str = None # El texto del editor para guardar el .md
     new_api_key: str = None
 
-# --- FUNCIONES DE INGENIERÍA ---
+# --- FUNCIONES ---
 
 def load_agents():
-    # Carga numérica robusta (1.md antes que 10.md)
     files = glob.glob(os.path.join(AGENTS_DIR, "*.md"))
     def get_file_number(filepath):
         match = re.search(r'(\d+)', os.path.basename(filepath))
@@ -50,59 +56,44 @@ def load_agents():
             loaded.append({"id": idx, "name": clean_name, "content": f.read()})
     return loaded
 
-def clean_and_parse_json(raw_text):
+def save_generated_files(json_data, md_content, agent_index, agent_name):
     """
-    LIMPIEZA AUTOMÁTICA: Extrae JSON ignorando saludos o bloques markdown.
+    Guarda 3 cosas:
+    1. Los archivos reales del proyecto (src/index.js...)
+    2. El log .JSON del agente
+    3. El log .MD del agente
     """
-    try:
-        # 1. Intento directo
-        return json.loads(raw_text)
-    except json.JSONDecodeError:
-        # 2. Buscar bloque de código ```json ... ```
-        match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", raw_text, re.MULTILINE)
-        if match:
-            try: return json.loads(match.group(1))
-            except: pass
-        
-        # 3. Buscar estructura JSON cruda ({...} o [...])
-        try:
-            raw_text = raw_text.strip()
-            if "{" in raw_text:
-                start = raw_text.find('{')
-                end = raw_text.rfind('}') + 1
-                return json.loads(raw_text[start:end])
-            elif "[" in raw_text:
-                start = raw_text.find('[')
-                end = raw_text.rfind(']') + 1
-                return json.loads(raw_text[start:end])
-        except:
-            pass
-    return None
-
-def save_generated_files(json_data):
-    """
-    CREACIÓN REAL: Crea carpetas recursivas y escribe archivos.
-    """
-    logs = []
-    files_list = json_data if isinstance(json_data, list) else [json_data]
+    logs_msgs = []
     
+    # 1. GUARDAR ARCHIVOS DEL PROYECTO
+    files_list = json_data if isinstance(json_data, list) else [json_data]
     for item in files_list:
         filename = item.get("filename")
         content = item.get("content")
         
         if filename and content:
             full_path = os.path.join(OUTPUT_DIR, filename)
-            # Crea carpetas automáticamente (frontend/assets/css/...)
             os.makedirs(os.path.dirname(full_path), exist_ok=True)
-            
             with open(full_path, "w", encoding="utf-8") as f:
                 f.write(content)
+            logs_msgs.append(f"✅ Proyecto: {filename}")
+
+    # 2. GUARDAR EVIDENCIA (.JSON y .MD)
+    safe_name = f"{agent_index + 1:02d}_{agent_name.replace(' ', '_')}"
+    
+    # Guardar JSON
+    json_path = os.path.join(LOGS_DIR, f"{safe_name}.json")
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(json_data, f, indent=2)
+    logs_msgs.append(f"📋 Log JSON: _logs/{safe_name}.json")
+
+    # Guardar MD (Exactamente lo que viste en el editor)
+    md_path = os.path.join(LOGS_DIR, f"{safe_name}.md")
+    with open(md_path, "w", encoding="utf-8") as f:
+        f.write(md_content if md_content else "No content")
+    logs_msgs.append(f"📝 Log MD: _logs/{safe_name}.md")
             
-            logs.append(f"✅ Archivo creado: {filename}")
-        else:
-            logs.append(f"⚠️ Error: JSON incompleto para un archivo.")
-            
-    return logs
+    return logs_msgs
 
 # --- ENDPOINTS ---
 
@@ -113,6 +104,12 @@ async def index():
 @app.post("/start")
 async def start_pipeline(request: Request):
     body = await request.json()
+    
+    # Limpiar logs anteriores si se reinicia
+    if os.path.exists(LOGS_DIR):
+        shutil.rmtree(LOGS_DIR)
+    os.makedirs(LOGS_DIR, exist_ok=True)
+
     pipeline_state["agents"] = load_agents()
     pipeline_state["current_agent_index"] = 0
     pipeline_state["context"] = body.get("briefing", "")
@@ -126,10 +123,14 @@ async def process_step():
     if idx >= len(agents): return {"status": "finished"}
 
     agent = agents[idx]
+    
     system_prompt = f"""
     {agent['content']}
-    INSTRUCCIÓN DE SALIDA: Devuelve SOLO un objeto JSON (o lista de objetos) con:
-    {{ "filename": "ruta/archivo.ext", "content": "CODIGO..." }}
+    
+    INSTRUCCIONES TÉCNICAS (STRICT JSON):
+    1. Genera UNICAMENTE un objeto JSON o una lista de objetos.
+    2. Formato: {{ "filename": "ruta/archivo.ext", "content": "..." }}
+    3. NO incluyas markdown, ni saludos. SOLO JSON PURO.
     """
     
     try:
@@ -138,7 +139,7 @@ async def process_step():
             model="deepseek-coder",
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"CONTEXTO:\n{pipeline_state['context']}"}
+                {"role": "user", "content": f"CONTEXTO PROYECTO:\n{pipeline_state['context']}"}
             ],
             temperature=0.1, stream=False
         )
@@ -151,23 +152,31 @@ async def process_step():
 
 @app.post("/action")
 async def human_action(req: ActionRequest):
+    idx = pipeline_state["current_agent_index"]
+    agent_name = pipeline_state["agents"][idx]["name"]
+
     if req.action == "approve":
-        content = req.modified_output if req.modified_output else pipeline_state["current_output"]
-        parsed = clean_and_parse_json(content)
-        
-        if not parsed:
-            return {"success": False, "msg": "❌ El código no es un JSON válido."}
+        # Usamos el JSON modificado que viene del frontend
+        try:
+            parsed_data = json.loads(req.modified_json)
+        except:
+            return {"success": False, "msg": "JSON inválido en el servidor."}
             
-        logs = save_generated_files(parsed)
-        pipeline_state["context"] += f"\n\n--- OUTPUT {pipeline_state['current_agent_index']} ---\n{content}"
+        # Guardamos TODO (Archivos, JSON log, MD log)
+        logs = save_generated_files(parsed_data, req.markdown_content, idx, agent_name)
+        
+        # Añadir al contexto para el siguiente agente
+        pipeline_state["context"] += f"\n\n--- RESULTADO AGENTE {idx+1} ({agent_name}) ---\n{req.modified_json}"
         pipeline_state["current_agent_index"] += 1
         
         return {"success": True, "logs": logs, "next_step": True}
 
     elif req.action == "retry":
         if req.new_api_key: pipeline_state["api_key"] = req.new_api_key
+        # No avanzamos índice, el frontend volverá a llamar process_step
         return {"success": True, "next_step": False}
 
 if __name__ == "__main__":
     import uvicorn
+    print("🚀 Scriptflow Pro v3.0 - Logs habilitados")
     uvicorn.run(app, host="0.0.0.0", port=8000)

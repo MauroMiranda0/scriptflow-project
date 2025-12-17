@@ -1,286 +1,323 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
-    <title>Scriptflow Pro - Control Manual</title>
+    <title>Scriptflow Pro v3</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ace.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/theme-dracula.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/mode-markdown.min.js"></script>
+
     <style>
-        /* Estilos Sketch (Igual que antes) */
-        @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap');
 
-        body {
-            font-family: 'Patrick Hand', cursive;
-            background-color: #fcfcfc;
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .sketch-box { border: 2px solid black; border-radius: 8px; background: white; box-shadow: 4px 4px 0px 0px black; }
+        
+        /* Animaciones */
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(168, 85, 247, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); }
         }
-
-        .sketch-box {
-            border: 2px solid black;
-            border-radius: 8px;
-            background: white;
-            box-shadow: 4px 4px 0px 0px black;
-        }
-
-        .btn-action:active {
-            transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0px 0px black;
-        }
-
-        /* Estilos del Editor de Código simple */
-        #codeEditor {
-            font-family: 'Courier New', monospace;
-            font-size: 14px;
-        }
+        .thinking { animation: pulse-ring 2s infinite; }
     </style>
 </head>
-
 <body class="h-screen flex flex-col overflow-hidden">
 
-    <header class="h-16 border-b-2 border-black bg-white flex items-center justify-between px-6">
-        <h1 class="text-2xl font-bold">Scriptflow <span class="text-green-600">Pro Control</span></h1>
+    <header class="h-14 border-b-2 border-black bg-white flex items-center justify-between px-6 z-10 shadow-sm">
+        <h1 class="text-xl font-bold flex items-center gap-2">
+            <i class="fas fa-layer-group text-purple-600"></i> Scriptflow <span class="text-xs bg-black text-white px-2 py-0.5 rounded">ULTIMATE</span>
+        </h1>
+        <div id="statusIndicator" class="text-xs font-mono text-gray-400">ESPERANDO INICIO</div>
     </header>
 
     <div class="flex flex-1 overflow-hidden">
         <aside class="w-1/4 border-r-2 border-black p-4 bg-gray-50 flex flex-col">
-            <h3 class="font-bold mb-2">Briefing</h3>
-            <textarea id="briefingInput" class="sketch-box flex-1 p-2 w-full resize-none"
-                placeholder="Describe tu proyecto..."></textarea>
-            <button id="startBtn" class="sketch-box mt-4 bg-green-300 py-2 font-bold btn-action">INICIAR
-                PIPELINE</button>
+            <label class="font-bold text-sm mb-2">Briefing del Proyecto</label>
+            <textarea id="briefingInput" class="sketch-box flex-1 p-3 w-full resize-none font-mono text-sm focus:outline-none focus:border-purple-500 transition-colors" placeholder="Describe el sistema que quieres construir..."></textarea>
+            <button id="startBtn" class="sketch-box mt-4 bg-purple-600 text-white py-3 font-bold hover:bg-purple-700 transition-all shadow-[4px_4px_0px_0px_black] active:translate-y-1 active:shadow-none flex justify-center items-center gap-2">
+                <i class="fas fa-play"></i> INICIAR FLUJO
+            </button>
         </aside>
 
-        <main class="w-2/4 p-6 bg-gray-100 overflow-y-auto" id="mainContainer">
-            <div id="agents-list" class="space-y-4">
-                <p class="text-center opacity-50 mt-10">Esperando inicio...</p>
+        <main class="w-2/4 p-6 bg-white overflow-y-auto relative" id="mainContainer">
+            <div id="agents-list" class="space-y-4 pb-20">
+                <div class="text-center mt-20 text-gray-400">
+                    <i class="fas fa-robot text-4xl mb-4"></i>
+                    <p>Los agentes aparecerán aquí</p>
+                </div>
             </div>
         </main>
 
-        <aside class="w-1/4 bg-gray-900 text-green-400 p-4 font-mono text-xs overflow-y-auto" id="consoleLog">
-            <p>> Sistema listo.</p>
+        <aside class="w-1/4 bg-[#0d1117] text-gray-300 p-4 font-mono text-xs overflow-y-auto border-l-2 border-black" id="consoleLog">
+            <div class="text-green-500 mb-2">root@scriptflow:~$ ready</div>
         </aside>
     </div>
 
-    <div id="reviewModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div
-            class="bg-white border-2 border-black w-3/4 h-3/4 flex flex-col shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] rounded-lg overflow-hidden">
-            <div class="bg-yellow-100 p-4 border-b-2 border-black flex justify-between items-center">
-                <h2 class="text-xl font-bold">🕵️ Revisión Humana Requerida</h2>
-                <span class="text-sm bg-black text-white px-2 py-1 rounded" id="modalAgentName">Agente X</span>
+    <div id="reviewModal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 backdrop-blur-sm transition-opacity duration-200">
+        <div class="bg-white border-2 border-black w-11/12 h-[90%] flex flex-col shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] rounded-lg overflow-hidden">
+            
+            <div class="bg-[#1f2937] text-white p-3 border-b-2 border-black flex justify-between items-center select-none">
+                <div class="flex items-center gap-3">
+                    <span class="bg-purple-500 p-1 rounded"><i class="fas fa-code"></i></span>
+                    <div>
+                        <h2 class="text-sm font-bold tracking-wide">REVISIÓN DE CÓDIGO</h2>
+                        <span id="modalAgentName" class="text-xs text-gray-400 font-mono">Agente</span>
+                    </div>
+                </div>
+                <button id="closeModalBtn" class="text-gray-400 hover:text-white hover:bg-red-600 rounded-full w-8 h-8 flex items-center justify-center transition-all">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+            
+            <div class="flex-1 relative">
+                <div id="aceEditor" class="absolute inset-0 text-base"></div>
             </div>
 
-            <div class="flex-1 p-0 relative">
-                <textarea id="codeEditor"
-                    class="w-full h-full p-4 bg-gray-50 resize-none outline-none border-none text-gray-800"></textarea>
-                <div class="absolute top-2 right-4 text-xs text-gray-400">Puedes editar el código JSON aquí antes de
-                    aprobar</div>
-            </div>
-
-            <div class="p-4 bg-gray-200 border-t-2 border-black flex gap-4 items-center">
-
-                <div class="flex-1 flex gap-2 items-center bg-red-100 border border-red-300 p-2 rounded">
-                    <input type="text" id="newApiKey" placeholder="Nueva API Key (Opcional)"
-                        class="border border-gray-400 p-1 text-sm w-full rounded font-sans">
-                    <button id="retryBtn"
-                        class="bg-red-400 border-2 border-black px-4 py-1 font-bold text-white rounded hover:bg-red-500 btn-action">
-                        <i class="fas fa-redo"></i> Reintentar
+            <div class="p-4 bg-gray-100 border-t-2 border-black flex flex-col md:flex-row gap-4 items-center justify-between">
+                
+                <div class="flex items-center gap-2 w-full md:w-auto">
+                    <div class="relative">
+                        <i class="fas fa-key absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+                        <input type="text" id="newApiKey" placeholder="API Key (Opcional)" class="pl-8 border-2 border-gray-300 p-2 text-xs w-48 rounded font-sans focus:border-red-400 outline-none">
+                    </div>
+                    <button id="retryBtn" class="text-red-600 font-bold text-xs hover:bg-red-50 px-3 py-2 rounded border border-transparent hover:border-red-200 transition-all">
+                        <i class="fas fa-redo"></i> REINTENTAR
                     </button>
                 </div>
 
-                <button id="approveBtn"
-                    class="bg-green-400 border-2 border-black px-8 py-3 font-bold text-white rounded text-xl hover:bg-green-500 btn-action shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                    <i class="fas fa-check"></i> APROBAR Y CONTINUAR
+                <button id="approveBtn" class="bg-green-500 border-2 border-black px-8 py-3 font-bold text-white rounded hover:bg-green-600 shadow-[4px_4px_0px_0px_black] hover:shadow-none hover:translate-y-1 transition-all flex items-center gap-2 w-full md:w-auto justify-center">
+                    <i class="fas fa-check-circle"></i> APROBAR Y GUARDAR
                 </button>
             </div>
         </div>
     </div>
 
-<script>
-    // ELEMENTOS UI
-    const startBtn = document.getElementById('startBtn');
-    const agentsList = document.getElementById('agents-list');
-    const consoleLog = document.getElementById('consoleLog');
-    const modal = document.getElementById('reviewModal');
-    const codeEditor = document.getElementById('codeEditor');
-    const modalTitle = document.getElementById('modalAgentName');
-    
-    // ESTADO
-    let currentIdx = 0;
+    <script>
+        // CONFIGURACIÓN ACE EDITOR
+        var editor = ace.edit("aceEditor");
+        editor.setTheme("ace/theme/dracula");
+        editor.session.setMode("ace/mode/markdown");
+        editor.setOptions({ fontSize: "14px", fontFamily: "Fira Code, monospace", wrap: true, tabSize: 2 });
 
-    // LOGGER CON FEEDBACK VISUAL
-    function log(msg, type="info") {
-        const p = document.createElement('p');
-        p.className = "mb-1 border-b border-gray-800 pb-1 font-mono text-xs";
-        
-        // Colores según tipo
-        if(type === "error") p.style.color = "#ef4444"; // Rojo
-        else if(type === "success") p.style.color = "#4ade80"; // Verde fosforescente
-        else p.style.color = "#e5e7eb"; // Gris claro
+        // LOGICA DE CONVERSIÓN (JSON <-> MD)
+        function jsonToMarkdown(jsonRaw) {
+            let files = [];
+            try {
+                // Limpieza agresiva de bloques ```json
+                let clean = jsonRaw.replace(/```json/g, '').replace(/```/g, '');
+                // Limpieza de texto antes del primer { o [
+                const firstBrace = clean.search(/[{[]/);
+                if(firstBrace !== -1) clean = clean.substring(firstBrace);
+                
+                const parsed = JSON.parse(clean);
+                files = Array.isArray(parsed) ? parsed : [parsed];
+            } catch (e) {
+                return `ERROR AL PARSEAR JSON:\n${jsonRaw}`; // Muestra raw para debug
+            }
 
-        // Si es lista (logs de archivos), separar por lineas
-        if(Array.isArray(msg)) {
-            p.innerHTML = "> " + msg.join("<br>> ");
-        } else {
-            p.innerText = `> ${msg}`;
+            let mdOutput = `# Reporte Generado\n\n`;
+            files.forEach(file => {
+                const ext = file.filename ? file.filename.split('.').pop() : 'txt';
+                mdOutput += `### 📄 ${file.filename || 'sin_nombre.txt'}\n`;
+                mdOutput += "```" + ext + "\n";
+                mdOutput += (file.content || '') + "\n";
+                mdOutput += "```\n\n---\n\n";
+            });
+            return mdOutput;
         }
-        consoleLog.appendChild(p);
-        consoleLog.scrollTop = consoleLog.scrollHeight;
-    }
 
-    // 1. INICIAR PIPELINE
-    startBtn.addEventListener('click', async () => {
-        const briefing = document.getElementById('briefingInput').value;
-        if(!briefing) return alert("Escribe un briefing.");
-        
-        startBtn.disabled = true;
-        log("Iniciando sistema...");
-
-        const res = await fetch('/start', {
-            method: 'POST', 
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ briefing })
-        });
-        const data = await res.json();
-
-        // Renderizar lista (nombres reales del backend)
-        agentsList.innerHTML = '';
-        for(let i=0; i<data.total_agents; i++) {
-            agentsList.innerHTML += `
-                <div id="agent-${i}" class="sketch-box p-3 mb-2 opacity-50 transition-all border-2 border-black">
-                    <div class="flex justify-between items-center">
-                        <h3 class="font-bold text-sm">Agente ${i+1}</h3>
-                        <span class="status-badge text-[10px] bg-gray-200 px-2 rounded">ESPERANDO</span>
-                    </div>
-                </div>`;
+        function markdownToJson(mdContent) {
+            const files = [];
+            const regex = /### 📄 (.*?)\s*```\w*\s*([\s\S]*?)\s*```/g;
+            let match;
+            while ((match = regex.exec(mdContent)) !== null) {
+                files.push({ filename: match[1].trim(), content: match[2].trim() });
+            }
+            return files;
         }
-        
-        currentIdx = 0;
-        processStep();
-    });
 
-    // 2. PROCESAR PASO
-    async function processStep() {
-        updateUI(currentIdx, 'working');
-        log(`Ejecutando Agente ${currentIdx+1}...`);
+        // VARIABLES UI
+        const startBtn = document.getElementById('startBtn');
+        const agentsList = document.getElementById('agents-list');
+        const consoleLog = document.getElementById('consoleLog');
+        const modal = document.getElementById('reviewModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        let currentIdx = 0;
 
-        try {
-            const res = await fetch('/process_step', { method: 'POST' });
+        function log(msg, type="info") {
+            const div = document.createElement('div');
+            div.className = "mb-1 border-b border-gray-800 pb-1 break-words";
+            if(type==="error") div.className += " text-red-400";
+            else if(type==="success") div.className += " text-green-400";
+            else div.className += " text-gray-300";
+
+            if(Array.isArray(msg)) div.innerHTML = "> " + msg.join("<br>> ");
+            else div.innerText = "> " + msg;
+            
+            consoleLog.appendChild(div);
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        }
+
+        // --- HANDLERS ---
+
+        startBtn.addEventListener('click', async () => {
+            const briefing = document.getElementById('briefingInput').value;
+            if(!briefing) return alert("Escribe un briefing.");
+            
+            startBtn.disabled = true;
+            log("Conectando con servidor...");
+
+            const res = await fetch('/start', {
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ briefing })
+            });
             const data = await res.json();
 
-            if(data.status === 'finished') {
-                log("🎉 TODO FINALIZADO", "success");
-                alert("Proyecto Completado.");
-                return;
+            agentsList.innerHTML = '';
+            for(let i=0; i<data.total_agents; i++) {
+                agentsList.innerHTML += `
+                    <div id="agent-${i}" class="sketch-box p-3 mb-2 opacity-40 transition-all border-2 border-black bg-white flex justify-between items-center">
+                        <span class="font-bold text-sm">Agente ${i+1}</span>
+                        <span class="status-badge text-[10px] bg-gray-200 px-2 rounded font-mono">WAIT</span>
+                    </div>`;
             }
-
-            if(data.status === 'error') {
-                log("Error API: " + data.msg, "error");
-                updateUI(currentIdx, 'error');
-                return;
-            }
-
-            if(data.status === 'waiting_approval') {
-                log(`Agente ${currentIdx+1} finalizó. Revisando...`, "success");
-                modalTitle.innerText = data.agent;
-                
-                // Intentar formatear JSON bonito para el humano
-                try {
-                    const parsed = JSON.parse(data.output); // Aquí usamos el parseador del navegador
-                    codeEditor.value = JSON.stringify(parsed, null, 4);
-                } catch(e) {
-                    // Si viene sucio, mostrarlo tal cual para que el humano lo arregle
-                    codeEditor.value = data.output;
-                }
-                
-                modal.classList.remove('hidden');
-            }
-        } catch(e) {
-            log("Error de red.", "error");
-        }
-    }
-
-    // 3. BOTÓN APROBAR (CON VALIDACIÓN BLINDADA)
-    document.getElementById('approveBtn').addEventListener('click', async () => {
-        const code = codeEditor.value;
-
-        // --- VALIDACIÓN EN TIEMPO REAL ---
-        try {
-            JSON.parse(code); // Si esto falla, salta al catch y NO envía nada al server
-        } catch (e) {
-            alert("⚠️ ERROR DE SINTAXIS JSON:\n\nEl código tiene errores (quizás falta una coma o comilla).\nCorrígelo en el editor antes de aprobar.");
-            return; // DETIENE LA EJECUCIÓN AQUÍ
-        }
-        
-        // Si pasa la validación:
-        const btn = document.getElementById('approveBtn');
-        btn.innerText = "Guardando...";
-        btn.disabled = true;
-
-        const res = await fetch('/action', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ action: "approve", modified_output: code })
-        });
-        const result = await res.json();
-
-        if(result.success) {
-            modal.classList.add('hidden');
-            log(result.logs, "success"); // Feedback Visual de archivos creados
-            updateUI(currentIdx, 'done');
             
-            if(result.next_step) {
-                currentIdx++;
-                processStep();
-            }
-        } else {
-            log(result.msg, "error");
-            alert(result.msg);
-        }
-        
-        btn.innerText = "APROBAR Y CONTINUAR";
-        btn.disabled = false;
-    });
-
-    // 4. BOTÓN REINTENTAR
-    document.getElementById('retryBtn').addEventListener('click', async () => {
-        const newKey = document.getElementById('newApiKey').value;
-        modal.classList.add('hidden');
-        log("Reintentando...", "info");
-        
-        await fetch('/action', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ action: "retry", new_api_key: newKey })
+            currentIdx = 0;
+            processStep();
         });
-        
-        processStep(); // Llama de nuevo sin avanzar índice
-    });
 
-    // HELPER VISUAL
-    function updateUI(idx, status) {
-        const el = document.getElementById(`agent-${idx}`);
-        if(!el) return;
-        
-        // Reset
-        el.className = "sketch-box p-3 mb-2 transition-all border-2 border-black";
-        const badge = el.querySelector('.status-badge');
+        async function processStep() {
+            updateUI(currentIdx, 'working');
+            document.getElementById('statusIndicator').innerText = `PROCESANDO AGENTE ${currentIdx+1}...`;
+            
+            try {
+                const res = await fetch('/process_step', { method: 'POST' });
+                const data = await res.json();
 
-        if(status === 'working') {
-            el.classList.add('bg-yellow-100', 'scale-105', 'shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]');
-            badge.innerText = "PENSANDO...";
-            badge.className = "status-badge text-[10px] bg-yellow-300 px-2 rounded animate-pulse font-bold";
-            el.scrollIntoView({behavior:"smooth", block:"center"});
-        } else if (status === 'done') {
-            el.classList.add('bg-green-100', 'opacity-60');
-            badge.innerText = "HECHO";
-            badge.className = "status-badge text-[10px] bg-green-300 px-2 rounded";
-        } else if (status === 'error') {
-            el.classList.add('bg-red-100');
-            badge.innerText = "ERROR";
-            badge.className = "status-badge text-[10px] bg-red-300 px-2 rounded font-bold";
+                if(data.status === 'finished') {
+                    log("PROYECTO TERMINADO", "success");
+                    document.getElementById('statusIndicator').innerText = "COMPLETADO";
+                    alert("¡Flujo completado! Revisa la carpeta _logs y resultado_proyecto");
+                    return;
+                }
+                if(data.status === 'error') {
+                    updateUI(currentIdx, 'error');
+                    log(data.msg, "error");
+                    return;
+                }
+
+                if(data.status === 'waiting_approval') {
+                    document.getElementById('statusIndicator').innerText = "ESPERANDO REVISIÓN";
+                    document.getElementById('modalAgentName').innerText = data.agent;
+                    
+                    // Convertir y mostrar en Editor
+                    const mdView = jsonToMarkdown(data.output);
+                    editor.setValue(mdView, -1);
+                    
+                    modal.classList.remove('hidden');
+                }
+            } catch(e) {
+                log("Error de conexión con API", "error");
+            }
         }
-    }
-</script>
-</body>
 
+        // APROBAR Y GUARDAR
+        document.getElementById('approveBtn').addEventListener('click', async () => {
+            const mdContent = editor.getValue();
+            const filesJson = markdownToJson(mdContent);
+
+            if (filesJson.length === 0) {
+                return alert("⚠️ Error: No se detectaron archivos. Revisa el formato markdown.");
+            }
+
+            const btn = document.getElementById('approveBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+            btn.disabled = true;
+
+            // ENVIAMOS: JSON (para crear archivos) Y MD (para el log)
+            const res = await fetch('/action', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ 
+                    action: "approve", 
+                    modified_json: JSON.stringify(filesJson), // JSON stringify de la estructura
+                    markdown_content: mdContent // El texto crudo del editor
+                })
+            });
+            const result = await res.json();
+
+            if(result.success) {
+                modal.classList.add('hidden');
+                log(result.logs, "success");
+                updateUI(currentIdx, 'done');
+                if(result.next_step) {
+                    currentIdx++;
+                    processStep();
+                }
+            } else {
+                log(result.msg, "error");
+                alert(result.msg);
+            }
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        });
+
+        // REINTENTAR (Lógica corregida)
+        document.getElementById('retryBtn').addEventListener('click', async () => {
+            const newKey = document.getElementById('newApiKey').value;
+            
+            // 1. Cerrar Modal actual
+            modal.classList.add('hidden');
+            
+            log(`🔄 Reiniciando Agente ${currentIdx+1}...`, "info");
+            
+            // 2. Avisar al backend del retry
+            await fetch('/action', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ action: "retry", new_api_key: newKey })
+            });
+            
+            // 3. Volver a llamar al proceso (mismo índice)
+            processStep();
+        });
+
+        // CERRAR MODAL (Solo cierra la vista, pausa el flujo)
+        closeModalBtn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            log("⏸️ Modal cerrado. Flujo pausado. (Recarga la página para reiniciar si deseas)", "info");
+            document.getElementById('statusIndicator').innerText = "PAUSADO POR USUARIO";
+        });
+
+        function updateUI(idx, status) {
+            const el = document.getElementById(`agent-${idx}`);
+            if(!el) return;
+            
+            el.className = "sketch-box p-3 mb-2 transition-all border-2 border-black bg-white flex justify-between items-center";
+            const badge = el.querySelector('.status-badge');
+
+            if(status === 'working') {
+                el.classList.add('scale-105', 'shadow-[0_0_15px_rgba(168,85,247,0.5)]', 'border-purple-500', 'z-10');
+                badge.innerText = "THINKING";
+                badge.className = "status-badge text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded animate-pulse font-bold";
+                el.scrollIntoView({behavior:"smooth", block:"center"});
+            } else if (status === 'done') {
+                el.classList.add('opacity-50', 'bg-green-50');
+                badge.innerText = "DONE";
+                badge.className = "status-badge text-[10px] bg-green-200 text-green-800 px-2 py-0.5 rounded";
+            } else if (status === 'error') {
+                el.classList.add('bg-red-50');
+                badge.innerText = "FAIL";
+                badge.className = "status-badge text-[10px] bg-red-200 text-red-800 px-2 py-0.5 rounded font-bold";
+            }
+        }
+    </script>
+</body>
 </html>
